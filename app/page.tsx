@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 type CheckItem = {
   check_id: string
@@ -37,12 +37,21 @@ export default function Home() {
   const [selectedInstance, setSelectedInstance] = useState<Instance | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
+  const hasInitialized = useRef(false)
 
   useEffect(() => {
     fetch('/api/data')
       .then(res => res.json())
       .then(data => {
         setInstances(data)
+        if (data.length > 0 && !hasInitialized.current) {
+          setSelectedInstance(data[0])
+          hasInitialized.current = true
+        }
+        setLoading(false)
+      })
+      .catch(err => {
+        console.error('Failed to load data:', err)
         setLoading(false)
       })
   }, [])
@@ -60,7 +69,7 @@ export default function Home() {
       const matchesCategory = selectedCategory === 'all' || instance.category === selectedCategory
       return matchesSearch && matchesCategory
     })
-  }, [searchQuery, selectedCategory])
+  }, [instances, searchQuery, selectedCategory])
 
   const stats = useMemo(() => {
     const totalChecks = instances.reduce((sum, i) => {
